@@ -11,7 +11,7 @@ permissions:
 
 env:
   # renovate: datasource=github-releases depName=helm/helm
-  HELM_VERSION: v4.3.2
+  HELM_VERSION: v4.3.3
   # renovate: datasource=github-releases depName=helm-unittest/helm-unittest
   HELM_UNITTEST_VERSION: v1.3.0
   CHART_REPO: oci://ghcr.io/temikus/helm-charts
