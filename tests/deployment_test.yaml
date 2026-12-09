@@ -182,3 +182,20 @@ tests:
       - equal:
           path: spec.template.spec.automountServiceAccountToken
           value: false
+
+  - it: should render imagePullSecrets alongside serviceAccountName
+    set:
+      imagePullSecrets:
+        - name: regcred
+        - name: secondary-regcred
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: regcred
+            - name: secondary-regcred
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: RELEASE-NAME-workload

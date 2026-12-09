@@ -2,10 +2,10 @@
 Pod template spec
 */}}
 {{- define "hwl.pod" -}}
-{{- with .Values.imagePullSecrets }}
+{{- with .Values.imagePullSecrets -}}
 imagePullSecrets:
   {{- toYaml . | nindent 2 }}
-{{- end -}}
+{{ end -}}
 serviceAccountName: {{ include "hwl.serviceAccountName" . }}
 {{- if not (kindIs "invalid" .Values.automountServiceAccountToken) }}
 automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
