@@ -478,3 +478,45 @@ tests:
             podSelector:
               matchLabels:
                 app.kubernetes.io/instance: other-app
+
+  - it: should omit subPath when it is set to null
+    values:
+      - ../values.yaml
+    template: postgres.yaml
+    documentIndex: 0
+    set:
+      addons:
+        postgres:
+          enabled: true
+          auth:
+            password: postgres-password
+          persistence:
+            subPath: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts[0].subPath
+
+  - it: should allow overriding mountPath and clearing subPath for PostgreSQL 18+
+    values:
+      - ../values.yaml
+    template: postgres.yaml
+    documentIndex: 0
+    set:
+      addons:
+        postgres:
+          enabled: true
+          image:
+            repository: postgres
+            tag: 18-alpine
+          auth:
+            password: postgres-password
+          persistence:
+            enabled: true
+            mountPath: /var/lib/postgresql
+            subPath: ""
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /var/lib/postgresql
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts[0].subPath

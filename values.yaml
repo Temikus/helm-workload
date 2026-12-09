@@ -269,7 +269,7 @@ addons:
     enabled: false
     image:
       repository: postgres
-      tag: 19-alpine
+      tag: 15-alpine
       pullPolicy: IfNotPresent
     auth:
       username: postgres
@@ -293,6 +293,10 @@ addons:
       # existingClaim: my-pvc
       # storageClass: standard
       accessMode: ReadWriteOnce
+      # For PostgreSQL 18+, set mountPath to /var/lib/postgresql and subPath to "".
+      # Changing the major version of existing data also needs pg_upgrade or a
+      # dump and restore: a newer server can't start on an older data directory.
+      mountPath: /var/lib/postgresql/data
       subPath: data
     # livenessProbe: {}  # Custom liveness probe configuration
     # readinessProbe: {} # Custom readiness probe configuration

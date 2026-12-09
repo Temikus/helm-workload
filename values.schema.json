@@ -1345,10 +1345,15 @@
                   "enum": ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"],
                   "description": "Access mode for the PVC"
                 },
+                "mountPath": {
+                  "type": "string",
+                  "default": "/var/lib/postgresql/data",
+                  "description": "Mount path for the PostgreSQL data volume (set to /var/lib/postgresql for PostgreSQL 18+)"
+                },
                 "subPath": {
                   "type": "string",
                   "default": "data",
-                  "description": "Sub-path inside the volume"
+                  "description": "Sub-path inside the volume (empty string omits subPath)"
                 }
               }
             },

@@ -93,8 +93,10 @@ spec:
           {{- if or $postgres.persistence.enabled $postgres.persistence.existingClaim }}
           volumeMounts:
             - name: postgres-data
-              mountPath: /var/lib/postgresql/data
-              subPath: {{ $postgres.persistence.subPath | default "data" }}
+              mountPath: {{ $postgres.persistence.mountPath | default "/var/lib/postgresql/data" }}
+              {{- with $postgres.persistence.subPath }}
+              subPath: {{ . }}
+              {{- end }}
           {{- end }}
           {{- if $postgres.livenessProbe }}
           livenessProbe:
