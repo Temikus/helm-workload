@@ -12,10 +12,20 @@ persistence:
   type: sts
   size: 1Gi
   mountPath: /data
+  accessModes:
+    - ReadWriteOnce
+    - ReadWriteMany
+  selectorLabels:
+    disk: ssd
   extraVolumes:
     - name: logs
       size: 1Gi
       mountPath: /logs
+      accessModes:
+        - ReadWriteOnce
+        - ReadOnlyMany
+      selectorLabels:
+        tier: logs
 volumes:
   host:
     - name: tz

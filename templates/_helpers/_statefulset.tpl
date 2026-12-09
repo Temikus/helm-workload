@@ -54,16 +54,21 @@ spec:
           {{- toYaml . | nindent 10 }}
         {{- end }}
       spec:
-        accessModes: {{ .Values.persistence.accessModes }}
-        storageClassName: {{ .Values.persistence.storageClassName }}
+        accessModes:
+          {{- range (.Values.persistence.accessModes | default (list "ReadWriteOnce")) }}
+          - {{ . | quote }}
+          {{- end }}
+        {{- with .Values.persistence.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
         resources:
           requests:
             storage: {{ .Values.persistence.size }}
-      {{- with .Values.persistence.selectorLabels }}
+        {{- with .Values.persistence.selectorLabels }}
         selector:
           matchLabels:
-          {{- toYaml . | nindent 10 }}
-      {{- end }}
+            {{- toYaml . | nindent 12 }}
+        {{- end }}
     {{- end }}
     {{- if $hasVctExtra }}
     {{- range .Values.persistence.extraVolumes }}
@@ -78,7 +83,10 @@ spec:
           {{- toYaml . | nindent 10 }}
         {{- end }}
       spec:
-        accessModes: {{ .accessModes | default (list "ReadWriteOnce") }}
+        accessModes:
+          {{- range (.accessModes | default (list "ReadWriteOnce")) }}
+          - {{ . | quote }}
+          {{- end }}
         {{- if .storageClassName }}
         storageClassName: {{ .storageClassName }}
         {{- end }}
@@ -88,7 +96,7 @@ spec:
         {{- with .selectorLabels }}
         selector:
           matchLabels:
-          {{- toYaml . | nindent 10 }}
+            {{- toYaml . | nindent 12 }}
         {{- end }}
     {{- end }}
     {{- end }}

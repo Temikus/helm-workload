@@ -206,3 +206,77 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].volumeMounts
           value: null
+
+  - it: should render multiple accessModes as a YAML list on volumeClaimTemplates
+    set:
+      useStatefulSet: true
+      persistence:
+        enabled: true
+        mountPath: /data
+        accessModes:
+          - ReadWriteOnce
+          - ReadWriteMany
+        size: 1Gi
+        extraVolumes:
+          - name: logs
+            size: 2Gi
+            mountPath: /logs
+            accessModes:
+              - ReadWriteOnce
+              - ReadOnlyMany
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.accessModes
+          value:
+            - ReadWriteOnce
+            - ReadWriteMany
+      - equal:
+          path: spec.volumeClaimTemplates[1].spec.accessModes
+          value:
+            - ReadWriteOnce
+            - ReadOnlyMany
+
+  - it: should omit storageClassName on volumeClaimTemplates when not set
+    set:
+      useStatefulSet: true
+      persistence:
+        enabled: true
+        mountPath: /data
+        size: 1Gi
+    template: statefulset.yaml
+    asserts:
+      - notExists:
+          path: spec.volumeClaimTemplates[0].spec.storageClassName
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.accessModes
+          value:
+            - ReadWriteOnce
+
+  - it: should nest selectorLabels under spec.selector.matchLabels on volumeClaimTemplates
+    set:
+      useStatefulSet: true
+      persistence:
+        enabled: true
+        mountPath: /data
+        size: 1Gi
+        selectorLabels:
+          disk: nvme
+          zone: az1
+        extraVolumes:
+          - name: logs
+            size: 2Gi
+            mountPath: /logs
+            selectorLabels:
+              tier: archive
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.selector.matchLabels
+          value:
+            disk: nvme
+            zone: az1
+      - equal:
+          path: spec.volumeClaimTemplates[1].spec.selector.matchLabels
+          value:
+            tier: archive
