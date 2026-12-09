@@ -7,6 +7,7 @@ replicaCount: 1
 # -- Rollout strategy for Deployment (strategy) or StatefulSet (updateStrategy)
 # For Deployments: type can be "RollingUpdate" or "Recreate"
 # For StatefulSets: type can be "RollingUpdate" or "OnDelete"
+# Use "Recreate" for a Deployment with a ReadWriteOnce PVC: see README, Rollout Strategy.
 strategy: {}
   # type: RollingUpdate
   # rollingUpdate:
@@ -76,7 +77,10 @@ ingress:
 
 persistence:
   enabled: false
-  # size: 10Gi
+  # size: 10Gi  # required when the chart creates the PVC
+  # Mount this PVC instead of creating one. Deployments only: with
+  # useStatefulSet, the chart keeps creating the storage volumeClaimTemplate.
+  # existingClaim: my-data
   # storageClassName: standard
   # accessModes:
   #   - ReadWriteOnce

@@ -281,6 +281,10 @@
           "enum": ["pvc", "sts", "StatefulSet", "statefulset"],
           "description": "Type of persistence to use"
         },
+        "existingClaim": {
+          "type": "string",
+          "description": "Name of an existing PVC to mount instead of creating a new one (Deployments only; ignored with useStatefulSet)"
+        },
         "size": {
           "type": "string",
           "description": "Size of persistent volume claim"
@@ -300,6 +304,20 @@
         "selectorLabels": {
           "type": "object",
           "description": "Selector labels for the PVC"
+        },
+        "extraPvcLabels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Extra labels for the PVC"
+        },
+        "finalizers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Finalizers for the PVC"
         },
         "mountPath": {
           "type": "string",

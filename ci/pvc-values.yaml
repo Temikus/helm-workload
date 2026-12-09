@@ -1,0 +1,19 @@
+image:
+  repository: nginx
+  tag: "1.27"
+ports:
+  - name: http
+    port: 80
+    service:
+      enabled: true
+persistence:
+  enabled: true
+  type: pvc
+  size: 2Gi
+  mountPath: /data
+  accessModes:
+    - ReadWriteOnce
+  extraVolumes:
+    - name: logs
+      size: 1Gi
+      mountPath: /var/log/app

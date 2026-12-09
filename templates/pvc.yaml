@@ -1,8 +1,20 @@
-{{- if and .Values.persistence.enabled (not .Values.persistence.existingClaim) (eq .Values.persistence.type "pvc")}}
+{{- $hasDoc := false -}}
+{{- $isSts := include "hwl.isStatefulSet" . -}}
+{{- if and .Values.persistence.enabled (not .Values.persistence.existingClaim) (not $isSts) }}
 {{- include "hwl.pvc" . }}
+{{- $hasDoc = true }}
 {{- end }}
-
+{{- if and .Values.persistence.enabled (not $isSts) .Values.persistence.extraVolumes }}
+{{- if $hasDoc }}
+---
+{{- end }}
+{{- include "hwl.pvc.extra" . }}
+{{- $hasDoc = true }}
+{{- end }}
 {{/* Include PostgreSQL PVC if enabled */}}
-{{- if and (hasKey .Values.addons "postgres") .Values.addons.postgres.enabled .Values.addons.postgres.persistence.enabled (not .Values.addons.postgres.persistence.existingClaim) -}}
+{{- if and (hasKey .Values.addons "postgres") .Values.addons.postgres.enabled .Values.addons.postgres.persistence.enabled (not .Values.addons.postgres.persistence.existingClaim) }}
+{{- if $hasDoc }}
+---
+{{- end }}
 {{- include "hwl.postgres.pvc" . }}
 {{- end }}

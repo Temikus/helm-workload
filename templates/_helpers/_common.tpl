@@ -129,3 +129,13 @@ checksum/cf-path-filter: {{ include "hwl.cloudflareTunnel.pathFilter.nginxConf" 
 {{- toYaml . }}
 {{- end }}
 {{- end }}
+
+{{/*
+True when the workload renders as a StatefulSet rather than a Deployment.
+*/}}
+{{- define "hwl.isStatefulSet" -}}
+{{- $sts := list "sts" "StatefulSet" "statefulset" -}}
+{{- if or .Values.useStatefulSet (and .Values.persistence.enabled (not .Values.persistence.existingClaim) (has .Values.persistence.type $sts)) -}}
+true
+{{- end -}}
+{{- end }}

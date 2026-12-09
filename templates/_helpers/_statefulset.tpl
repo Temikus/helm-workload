@@ -39,8 +39,12 @@ spec:
         {{- end }}
     spec:
       {{- include "hwl.pod" . | nindent 6 }}
-  {{- if .Values.persistence.enabled }}
+  {{- /* Ignores existingClaim: releases already have this VCT, and VCTs are immutable. */}}
+  {{- $hasVctStorage := .Values.persistence.enabled }}
+  {{- $hasVctExtra := and .Values.persistence.enabled .Values.persistence.extraVolumes }}
+  {{- if or $hasVctStorage $hasVctExtra }}
   volumeClaimTemplates:
+    {{- if $hasVctStorage }}
     - apiVersion: v1
       kind: PersistentVolumeClaim
       metadata:
@@ -60,7 +64,8 @@ spec:
           matchLabels:
           {{- toYaml . | nindent 10 }}
       {{- end }}
-    {{- if .Values.persistence.extraVolumes }}
+    {{- end }}
+    {{- if $hasVctExtra }}
     {{- range .Values.persistence.extraVolumes }}
     - metadata:
         name: {{ .name }}
