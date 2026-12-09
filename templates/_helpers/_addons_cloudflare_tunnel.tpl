@@ -285,7 +285,7 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    {{- include "hwl.selectorLabels" . | nindent 4 }}
+    {{- include "hwl.mainPodLabels" . | nindent 4 }}
   ports:
     - port: {{ $pf.port | default 8880 }}
       targetPort: {{ $pf.port | default 8880 }}

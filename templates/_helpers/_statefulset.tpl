@@ -25,7 +25,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "hwl.selectorLabels" . | nindent 8 }}
+        {{- include "hwl.mainPodLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

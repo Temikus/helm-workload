@@ -29,7 +29,7 @@ spec:
       protocol: {{ default "TCP" .protocol }}
       name: {{ default .name .service.name }}
   selector:
-    {{- include "hwl.selectorLabels" $ | nindent 4 }}
+    {{- include "hwl.mainPodLabels" $ | nindent 4 }}
 ---
 {{- end }}
 {{- end }}
@@ -59,7 +59,7 @@ spec:
       protocol: {{ default "TCP" .protocol }}
     {{- end }}
   selector:
-    {{- include "hwl.selectorLabels" $ | nindent 4 }}
+    {{- include "hwl.mainPodLabels" $ | nindent 4 }}
 ---
 {{- end }}
 {{- end }}

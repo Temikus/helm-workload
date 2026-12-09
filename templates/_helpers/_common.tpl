@@ -49,6 +49,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
+Main workload pod labels, also the selector of the chart's Services. The postgres
+pod shares selectorLabels, so with that addon on this adds component: app to keep
+it out of the Services. Keep it out of workload spec.selector, which is immutable.
+*/}}
+{{- define "hwl.mainPodLabels" -}}
+{{ include "hwl.selectorLabels" . }}
+{{- if ((.Values.addons).postgres).enabled }}
+app.kubernetes.io/component: app
+{{- end }}
+{{- end }}
+
+{{/*
 LabelSelector for this release's main workload pods. The postgres addon pod
 carries the same selector labels and differs only by its component label.
 */}}

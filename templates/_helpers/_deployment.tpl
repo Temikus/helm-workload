@@ -34,7 +34,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "hwl.selectorLabels" . | nindent 8 }}
+        {{- include "hwl.mainPodLabels" . | nindent 8 }}
     spec:
       {{- include "hwl.pod" . | nindent 6 }}
 {{- end }}
