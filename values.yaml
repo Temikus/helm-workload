@@ -254,6 +254,9 @@ addons:
     persistence:
       enabled: false
       size: 1Gi
+    # Extra Gluetun env vars: {name, value} or {name, valueFrom}. Quote numeric
+    # values ("1000000"): unquoted large numbers render as "1e+06".
+    additionalEnv: []
     # Gluetun's control server (:8000) and proxies listen on the pod IP. This policy
     # allows ingress only on declared container ports (ports, extraContainers,
     # cloudflareTunnel.pathFilter). No-op when networkPolicy or

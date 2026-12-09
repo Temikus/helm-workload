@@ -212,7 +212,7 @@ spec:
 Postgres PVC definition
 */}}
 {{- define "hwl.postgres.pvc" -}}
-{{- $postgres := .Values.addons.postgres -}}
+{{- $postgres := .Values.addons.postgres | default dict -}}
 {{- if and $postgres.enabled $postgres.persistence.enabled (not $postgres.persistence.existingClaim) }}
 apiVersion: v1
 kind: PersistentVolumeClaim

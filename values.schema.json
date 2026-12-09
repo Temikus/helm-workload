@@ -994,8 +994,25 @@
                 "existingClaim": {
                   "type": "string",
                   "description": "Name of existing PVC"
+                },
+                "storageClass": {
+                  "type": "string",
+                  "description": "Storage class name"
+                },
+                "accessMode": {
+                  "type": "string",
+                  "default": "ReadWriteOnce",
+                  "enum": ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"],
+                  "description": "Access mode for the PVC"
                 }
               }
+            },
+            "additionalEnv": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Additional environment variables for the Gluetun container"
             },
             "shareProcessNamespace": {
               "type": "boolean",
