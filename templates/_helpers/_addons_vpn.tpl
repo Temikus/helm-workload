@@ -81,13 +81,18 @@ Gluetun VPN sidecar container configuration
       value: {{ join "," .hostnames | quote }}
     {{- end }}
     {{- end }}
-    {{- if dig "config" "portForward" "enabled" false $vpn }}
+    {{- if or (dig "portForward" "enabled" false $vpn) (dig "config" "portForward" "enabled" false $vpn) }}
     - name: VPN_PORT_FORWARDING
       value: "on"
     {{- end }}
     {{- range $env := $vpn.additionalEnv }}
+    {{- if hasKey $env "valueFrom" }}
+    - {{- toYaml $env | nindent 6 }}
+    {{- else }}
     - name: {{ $env.name }}
-      value: {{ $env.value }}
+      {{- /* Trim matches v1.13.0, whose unquoted value lost a `|` block's trailing newline. */}}
+      value: {{ if kindIs "string" $env.value }}{{ trim $env.value | quote }}{{ else }}{{ $env.value | quote }}{{ end }}
+    {{- end }}
     {{- end }}
 
   {{- include "hwl.gluetun.volumeMounts" . | nindent 2 }}
@@ -122,6 +127,34 @@ Gluetun volumes
   {{- else }}
   emptyDir: {}
   {{- end }}
+{{- end }}
+{{- end }}
+
+{{/*
+Gluetun PVC definition
+*/}}
+{{- define "hwl.gluetun.pvc" -}}
+{{- $vpn := .Values.addons.vpn | default dict -}}
+{{- if and $vpn.enabled (dig "persistence" "enabled" false $vpn) (not (dig "persistence" "existingClaim" nil $vpn)) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "hwl.fullname" . }}-gluetun
+  labels:
+    {{- include "hwl.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ dig "persistence" "accessMode" "ReadWriteOnce" $vpn | quote }}
+  {{- with (dig "persistence" "storageClass" "" $vpn) }}
+  {{- if eq "-" . }}
+  storageClassName: ""
+  {{- else }}
+  storageClassName: {{ . }}
+  {{- end }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ dig "persistence" "size" "1Gi" $vpn | quote }}
 {{- end }}
 {{- end }}
 

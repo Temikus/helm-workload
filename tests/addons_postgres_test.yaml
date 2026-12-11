@@ -4,6 +4,8 @@ templates:
   - statefulset.yaml
   - pvc.yaml
   - postgres.yaml
+  - service.yaml
+  - cloudflare_tunnel.yaml
 tests:
   - it: should not create postgres deployment by default
     values:
@@ -478,3 +480,137 @@ tests:
             podSelector:
               matchLabels:
                 app.kubernetes.io/instance: other-app
+
+  - it: should omit subPath when it is set to null
+    values:
+      - ../values.yaml
+    template: postgres.yaml
+    documentIndex: 0
+    set:
+      addons:
+        postgres:
+          enabled: true
+          auth:
+            password: postgres-password
+          persistence:
+            subPath: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts[0].subPath
+
+  - it: should allow overriding mountPath and clearing subPath for PostgreSQL 18+
+    values:
+      - ../values.yaml
+    template: postgres.yaml
+    documentIndex: 0
+    set:
+      addons:
+        postgres:
+          enabled: true
+          image:
+            repository: postgres
+            tag: 18-alpine
+          auth:
+            password: postgres-password
+          persistence:
+            enabled: true
+            mountPath: /var/lib/postgresql
+            subPath: ""
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /var/lib/postgresql
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts[0].subPath
+
+  - it: should keep main Services and the pathFilter Service off the postgres pod
+    values:
+      - ../values.yaml
+    release:
+      name: myapp
+    set:
+      ports:
+        - name: http
+          port: 8080
+          service:
+            enabled: true
+      extraServices:
+        - name: metrics
+          ports:
+            - name: metrics
+              port: 9090
+              targetPort: 9090
+      addons:
+        postgres:
+          enabled: true
+          auth:
+            password: postgres-password
+        cloudflareTunnel:
+          enabled: true
+          fqdn: app.example.com
+          targetPort: 8080
+          tunnelRef:
+            name: shared-tunnel
+          pathFilter:
+            enabled: true
+            paths:
+              - /webhook
+    asserts:
+      - template: deployment.yaml
+        equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/component"]
+          value: app
+      - template: deployment.yaml
+        notExists:
+          path: spec.selector.matchLabels["app.kubernetes.io/component"]
+      - template: postgres.yaml
+        documentIndex: 0
+        equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: workload
+            app.kubernetes.io/instance: myapp
+            app.kubernetes.io/component: postgres
+      - template: service.yaml
+        documentIndex: 0
+        equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: app
+      - template: service.yaml
+        documentIndex: 1
+        equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: app
+      - template: cloudflare_tunnel.yaml
+        documentIndex: 2
+        isKind:
+          of: Service
+      - template: cloudflare_tunnel.yaml
+        documentIndex: 2
+        equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: app
+
+  - it: should leave pod labels and Service selectors unchanged without postgres
+    values:
+      - ../values.yaml
+    set:
+      ports:
+        - name: http
+          port: 8080
+          service:
+            enabled: true
+      useStatefulSet: true
+    asserts:
+      - template: statefulset.yaml
+        isKind:
+          of: StatefulSet
+      - template: statefulset.yaml
+        notExists:
+          path: spec.template.metadata.labels["app.kubernetes.io/component"]
+      - template: service.yaml
+        isKind:
+          of: Service
+      - template: service.yaml
+        notExists:
+          path: spec.selector["app.kubernetes.io/component"]

@@ -18,5 +18,18 @@ addons:
       type: wireguard
     wireguard:
       privateKey: not-a-key
+    portForward:
+      enabled: true
+    persistence:
+      enabled: true
+      size: 1Gi
+    additionalEnv:
+      - name: HTTPPROXY
+        value: "on"
+      - name: EXTRA_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: extra
+            key: val
     networkPolicy:
       enabled: true

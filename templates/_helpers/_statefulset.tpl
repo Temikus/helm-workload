@@ -25,7 +25,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "hwl.selectorLabels" . | nindent 8 }}
+        {{- include "hwl.mainPodLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -39,8 +39,12 @@ spec:
         {{- end }}
     spec:
       {{- include "hwl.pod" . | nindent 6 }}
-  {{- if .Values.persistence.enabled }}
+  {{- /* Ignores existingClaim: releases already have this VCT, and VCTs are immutable. */}}
+  {{- $hasVctStorage := .Values.persistence.enabled }}
+  {{- $hasVctExtra := and .Values.persistence.enabled .Values.persistence.extraVolumes }}
+  {{- if or $hasVctStorage $hasVctExtra }}
   volumeClaimTemplates:
+    {{- if $hasVctStorage }}
     - apiVersion: v1
       kind: PersistentVolumeClaim
       metadata:
@@ -50,17 +54,23 @@ spec:
           {{- toYaml . | nindent 10 }}
         {{- end }}
       spec:
-        accessModes: {{ .Values.persistence.accessModes }}
-        storageClassName: {{ .Values.persistence.storageClassName }}
+        accessModes:
+          {{- range (.Values.persistence.accessModes | default (list "ReadWriteOnce")) }}
+          - {{ . | quote }}
+          {{- end }}
+        {{- with .Values.persistence.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
         resources:
           requests:
             storage: {{ .Values.persistence.size }}
-      {{- with .Values.persistence.selectorLabels }}
+        {{- with .Values.persistence.selectorLabels }}
         selector:
           matchLabels:
-          {{- toYaml . | nindent 10 }}
-      {{- end }}
-    {{- if .Values.persistence.extraVolumes }}
+            {{- toYaml . | nindent 12 }}
+        {{- end }}
+    {{- end }}
+    {{- if $hasVctExtra }}
     {{- range .Values.persistence.extraVolumes }}
     - metadata:
         name: {{ .name }}
@@ -73,7 +83,10 @@ spec:
           {{- toYaml . | nindent 10 }}
         {{- end }}
       spec:
-        accessModes: {{ .accessModes | default (list "ReadWriteOnce") }}
+        accessModes:
+          {{- range (.accessModes | default (list "ReadWriteOnce")) }}
+          - {{ . | quote }}
+          {{- end }}
         {{- if .storageClassName }}
         storageClassName: {{ .storageClassName }}
         {{- end }}
@@ -83,7 +96,7 @@ spec:
         {{- with .selectorLabels }}
         selector:
           matchLabels:
-          {{- toYaml . | nindent 10 }}
+            {{- toYaml . | nindent 12 }}
         {{- end }}
     {{- end }}
     {{- end }}

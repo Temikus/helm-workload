@@ -7,6 +7,7 @@ replicaCount: 1
 # -- Rollout strategy for Deployment (strategy) or StatefulSet (updateStrategy)
 # For Deployments: type can be "RollingUpdate" or "Recreate"
 # For StatefulSets: type can be "RollingUpdate" or "OnDelete"
+# Use "Recreate" for a Deployment with a ReadWriteOnce PVC: see README, Rollout Strategy.
 strategy: {}
   # type: RollingUpdate
   # rollingUpdate:
@@ -76,7 +77,10 @@ ingress:
 
 persistence:
   enabled: false
-  # size: 10Gi
+  # size: 10Gi  # required when the chart creates the PVC
+  # Mount this PVC instead of creating one. Deployments only: with
+  # useStatefulSet, the chart keeps creating the storage volumeClaimTemplate.
+  # existingClaim: my-data
   # storageClassName: standard
   # accessModes:
   #   - ReadWriteOnce
@@ -250,6 +254,9 @@ addons:
     persistence:
       enabled: false
       size: 1Gi
+    # Extra Gluetun env vars: {name, value} or {name, valueFrom}. Quote numeric
+    # values ("1000000"): unquoted large numbers render as "1e+06".
+    additionalEnv: []
     # Gluetun's control server (:8000) and proxies listen on the pod IP. This policy
     # allows ingress only on declared container ports (ports, extraContainers,
     # cloudflareTunnel.pathFilter). No-op when networkPolicy or
@@ -262,7 +269,7 @@ addons:
     enabled: false
     image:
       repository: postgres
-      tag: 19-alpine
+      tag: 15-alpine
       pullPolicy: IfNotPresent
     auth:
       username: postgres
@@ -286,6 +293,10 @@ addons:
       # existingClaim: my-pvc
       # storageClass: standard
       accessMode: ReadWriteOnce
+      # For PostgreSQL 18+, set mountPath to /var/lib/postgresql and subPath to "".
+      # Changing the major version of existing data also needs pg_upgrade or a
+      # dump and restore: a newer server can't start on an older data directory.
+      mountPath: /var/lib/postgresql/data
       subPath: data
     # livenessProbe: {}  # Custom liveness probe configuration
     # readinessProbe: {} # Custom readiness probe configuration

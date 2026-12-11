@@ -245,6 +245,8 @@ strategy:
     maxSurge: 1
 ```
 
+A Deployment with a ReadWriteOnce PVC (`persistence.type: pvc`, or `persistence.existingClaim`) should use `type: Recreate`. A RollingUpdate starts the new pod before it stops the old one, and stalls if the new pod is scheduled on another node, because the volume can attach to only one node.
+
 ### NetworkPolicy (`networkPolicy`)
 
 Create a Kubernetes NetworkPolicy to restrict ingress traffic to the pod.

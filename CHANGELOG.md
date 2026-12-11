@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `addons.postgres.persistence.mountPath`, for PostgreSQL 18+ images (set it to `/var/lib/postgresql` and `subPath: ""`)
+
+### Fixed
+- `imagePullSecrets` no longer runs into `serviceAccountName`, which made the pod spec invalid YAML
+- `persistence.type: pvc` (or no type) and `persistence.existingClaim` now render a Deployment that mounts the PVC; before, no workload was rendered. With `useStatefulSet: true`, `existingClaim` is still ignored and the `storage` volumeClaimTemplate is kept. `persistence.extraVolumes` get PVCs on Deployments too
+- StatefulSet `volumeClaimTemplates` render valid `accessModes`, `selector` and `storageClassName`
+- `addons.vpn.portForward.enabled` now sets `VPN_PORT_FORWARDING`
+- `addons.vpn.persistence.enabled` now creates the `<fullname>-gluetun` PVC the pod mounts
+- `addons.vpn.additionalEnv` values render as strings, and entries may use `valueFrom`. String values are trimmed, as before, so a `|` block scalar's trailing newline is dropped
+- Main Services and the `cf-path-filter` Service no longer send traffic to the Postgres addon pod. With the addon enabled, main pods get `app.kubernetes.io/component: app` and the Services select on it
+- The Postgres default image stays on `15-alpine`; Renovate no longer proposes major Postgres bumps
+
+### Changed
+- On upgrade with the Postgres addon enabled, or when enabling it later, main pods drop out of the chart's Services until their replacements are Ready. A StatefulSet with `updateStrategy: OnDelete` has no Service endpoints until its pods are deleted
+- `useStatefulSet: true` with `persistence.type: pvc` no longer renders the unused `<fullname>` PVC, so `helm upgrade` deletes it. Back it up first if you mounted it yourself
+- If you created `<fullname>-gluetun` by hand, set `addons.vpn.persistence.existingClaim` to it, or `helm upgrade` fails because the PVC belongs to no release
+- `addons.postgres.persistence.subPath: ""` (or `null`) now mounts the volume root instead of falling back to `data`
+- StatefulSet volumeClaimTemplates default `accessModes` to `ReadWriteOnce`. A StatefulSet created without `accessModes` couldn't create its PVCs; delete it with `kubectl delete sts --cascade=orphan` before upgrading
+- A Deployment PVC fails to render without `persistence.size` (or `extraVolumes[].size`) instead of failing at apply time
+- `persistence.extraVolumes` names `postgres` and `gluetun` fail on Deployments, because their PVCs would clash with the addon PVCs
+
 ## [1.12.0] - 2026-11-21
 
 ### Added

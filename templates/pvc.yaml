@@ -1,8 +1,17 @@
-{{- if and .Values.persistence.enabled (not .Values.persistence.existingClaim) (eq .Values.persistence.type "pvc")}}
-{{- include "hwl.pvc" . }}
+{{- /* Each helper renders empty when its PVC is not needed. */}}
+{{- $docs := list }}
+{{- if and .Values.persistence.enabled (not (include "hwl.isStatefulSet" .)) }}
+{{- if not .Values.persistence.existingClaim }}
+{{- $docs = append $docs (include "hwl.pvc" .) }}
 {{- end }}
-
-{{/* Include PostgreSQL PVC if enabled */}}
-{{- if and (hasKey .Values.addons "postgres") .Values.addons.postgres.enabled .Values.addons.postgres.persistence.enabled (not .Values.addons.postgres.persistence.existingClaim) -}}
-{{- include "hwl.postgres.pvc" . }}
+{{- $docs = append $docs (include "hwl.pvc.extra" .) }}
 {{- end }}
+{{- $docs = append $docs (include "hwl.postgres.pvc" .) }}
+{{- $docs = append $docs (include "hwl.gluetun.pvc" .) }}
+{{- $out := list }}
+{{- range $docs }}
+{{- with trim . }}
+{{- $out = append $out . }}
+{{- end }}
+{{- end }}
+{{- join "\n---\n" $out }}

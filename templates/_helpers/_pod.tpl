@@ -2,10 +2,10 @@
 Pod template spec
 */}}
 {{- define "hwl.pod" -}}
-{{- with .Values.imagePullSecrets }}
+{{- with .Values.imagePullSecrets -}}
 imagePullSecrets:
   {{- toYaml . | nindent 2 }}
-{{- end -}}
+{{ end -}}
 serviceAccountName: {{ include "hwl.serviceAccountName" . }}
 {{- if not (kindIs "invalid" .Values.automountServiceAccountToken) }}
 automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
@@ -54,8 +54,23 @@ affinity:
 tolerations:
   {{- toYaml . | nindent 2 }}
 {{- end }}
-{{- if or ((.Values.addons.vpn).enabled) ((.Values.addons.cloudflareTunnel).pathFilter).enabled ((.Values.volumes).host) (.Values.extraVolumes) }}
+{{- $isSts := include "hwl.isStatefulSet" . }}
+{{- $needsStoragePvc := and .Values.persistence.enabled (not $isSts) }}
+{{- $needsExtraPvcs := and .Values.persistence.enabled (not $isSts) .Values.persistence.extraVolumes }}
+{{- if or $needsStoragePvc $needsExtraPvcs ((.Values.addons.vpn).enabled) ((.Values.addons.cloudflareTunnel).pathFilter).enabled ((.Values.volumes).host) (.Values.extraVolumes) }}
 volumes:
+{{- if $needsStoragePvc }}
+  - name: storage
+    persistentVolumeClaim:
+      claimName: {{ include "hwl.pvcName" . }}
+{{- end }}
+{{- if $needsExtraPvcs }}
+  {{- range .Values.persistence.extraVolumes }}
+  - name: {{ .name }}
+    persistentVolumeClaim:
+      claimName: {{ include "hwl.fullname" $ }}-{{ .name }}
+  {{- end }}
+{{- end }}
 {{- with .Values.volumes }}
   {{- range .host }}
   - name: {{ .name }}

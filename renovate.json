@@ -40,6 +40,18 @@
       "semanticCommitType": "chore",
       "semanticCommitScope": "deps",
       "pinDigests": false
+    },
+    {
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ]
 }

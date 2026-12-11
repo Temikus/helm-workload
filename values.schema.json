@@ -281,6 +281,10 @@
           "enum": ["pvc", "sts", "StatefulSet", "statefulset"],
           "description": "Type of persistence to use"
         },
+        "existingClaim": {
+          "type": "string",
+          "description": "Name of an existing PVC to mount instead of creating a new one (Deployments only; ignored with useStatefulSet)"
+        },
         "size": {
           "type": "string",
           "description": "Size of persistent volume claim"
@@ -300,6 +304,20 @@
         "selectorLabels": {
           "type": "object",
           "description": "Selector labels for the PVC"
+        },
+        "extraPvcLabels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Extra labels for the PVC"
+        },
+        "finalizers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Finalizers for the PVC"
         },
         "mountPath": {
           "type": "string",
@@ -976,8 +994,25 @@
                 "existingClaim": {
                   "type": "string",
                   "description": "Name of existing PVC"
+                },
+                "storageClass": {
+                  "type": "string",
+                  "description": "Storage class name"
+                },
+                "accessMode": {
+                  "type": "string",
+                  "default": "ReadWriteOnce",
+                  "enum": ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"],
+                  "description": "Access mode for the PVC"
                 }
               }
+            },
+            "additionalEnv": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Additional environment variables for the Gluetun container"
             },
             "shareProcessNamespace": {
               "type": "boolean",
@@ -1310,10 +1345,15 @@
                   "enum": ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"],
                   "description": "Access mode for the PVC"
                 },
+                "mountPath": {
+                  "type": "string",
+                  "default": "/var/lib/postgresql/data",
+                  "description": "Mount path for the PostgreSQL data volume (set to /var/lib/postgresql for PostgreSQL 18+)"
+                },
                 "subPath": {
                   "type": "string",
                   "default": "data",
-                  "description": "Sub-path inside the volume"
+                  "description": "Sub-path inside the volume (empty string omits subPath)"
                 }
               }
             },

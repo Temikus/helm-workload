@@ -1,13 +1,17 @@
 suite: test pvc
 templates:
   - pvc.yaml
+  - deployment.yaml
+  - statefulset.yaml
 tests:
   - it: should not create PVC by default
+    template: pvc.yaml
     asserts:
       - hasDocuments:
           count: 0
 
   - it: should not create PVC when persistence is enabled but type is not pvc
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -19,6 +23,7 @@ tests:
           count: 0
 
   - it: should not create PVC when existingClaim is specified
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -31,6 +36,7 @@ tests:
           count: 0
 
   - it: should create basic PVC when enabled with type pvc
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -48,6 +54,7 @@ tests:
           value: "ReadWriteOnce"
 
   - it: should set storageClassName when specified
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -61,6 +68,7 @@ tests:
           value: standard
 
   - it: should set annotations when provided
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -75,6 +83,7 @@ tests:
           value: data
 
   - it: should set selector labels when provided
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -89,6 +98,7 @@ tests:
           value: ssd
 
   - it: should set extra PVC labels when provided
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -103,6 +113,7 @@ tests:
           value: production
 
   - it: should set finalizers when provided
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -117,6 +128,7 @@ tests:
           value: kubernetes.io/pvc-protection
 
   - it: should properly name the PVC based on fullname
+    template: pvc.yaml
     set:
       persistence:
         enabled: true
@@ -127,3 +139,196 @@ tests:
       - equal:
           path: metadata.name
           value: RELEASE-NAME-workload
+
+  - it: should render a Deployment and mount the created PVC when persistence type is pvc
+    set:
+      persistence:
+        enabled: true
+        type: pvc
+        size: 5Gi
+        mountPath: /data
+        accessModes: ["ReadWriteOnce"]
+    asserts:
+      - template: deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: deployment.yaml
+        isKind:
+          of: Deployment
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[0]
+          value:
+            name: storage
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-workload
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.containers[0].volumeMounts[0]
+          value:
+            name: storage
+            mountPath: /data
+      - template: statefulset.yaml
+        hasDocuments:
+          count: 0
+
+  - it: should default to Deployment and PVC when persistence is enabled without type
+    set:
+      persistence:
+        enabled: true
+        size: 2Gi
+        mountPath: /data
+    asserts:
+      - template: pvc.yaml
+        hasDocuments:
+          count: 1
+      - template: pvc.yaml
+        equal:
+          path: spec.accessModes
+          value: ["ReadWriteOnce"]
+      - template: deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: RELEASE-NAME-workload
+      - template: statefulset.yaml
+        hasDocuments:
+          count: 0
+
+  - it: should render Deployment mounting existingClaim without creating a PVC
+    set:
+      persistence:
+        enabled: true
+        type: pvc
+        existingClaim: pre-existing-claim
+        mountPath: /data
+    asserts:
+      - template: pvc.yaml
+        hasDocuments:
+          count: 0
+      - template: deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[0]
+          value:
+            name: storage
+            persistentVolumeClaim:
+              claimName: pre-existing-claim
+      - template: statefulset.yaml
+        hasDocuments:
+          count: 0
+
+  - it: should keep the storage volumeClaimTemplate on StatefulSet and ignore existingClaim
+    set:
+      useStatefulSet: true
+      persistence:
+        enabled: true
+        existingClaim: pre-existing-claim
+        size: 1Gi
+        mountPath: /data
+    asserts:
+      - template: pvc.yaml
+        hasDocuments:
+          count: 0
+      - template: deployment.yaml
+        hasDocuments:
+          count: 0
+      - template: statefulset.yaml
+        hasDocuments:
+          count: 1
+      - template: statefulset.yaml
+        equal:
+          path: spec.volumeClaimTemplates[0].metadata.name
+          value: storage
+      - template: statefulset.yaml
+        notExists:
+          path: spec.template.spec.volumes
+
+  - it: should create and mount extra PVCs for Deployment persistence.extraVolumes
+    set:
+      persistence:
+        enabled: true
+        type: pvc
+        size: 5Gi
+        mountPath: /data
+        extraVolumes:
+          - name: logs
+            size: 1Gi
+            mountPath: /var/log/app
+    asserts:
+      - template: pvc.yaml
+        hasDocuments:
+          count: 2
+      - template: pvc.yaml
+        documentIndex: 1
+        equal:
+          path: metadata.name
+          value: RELEASE-NAME-workload-logs
+      - template: pvc.yaml
+        documentIndex: 1
+        equal:
+          path: spec.resources.requests.storage
+          value: "1Gi"
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[1]
+          value:
+            name: logs
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-workload-logs
+
+  - it: should separate multiple PVCs with YAML document markers when postgres PVC is also enabled
+    template: pvc.yaml
+    set:
+      persistence:
+        enabled: true
+        type: pvc
+        size: 2Gi
+      addons:
+        postgres:
+          enabled: true
+          auth:
+            password: secret
+          persistence:
+            enabled: true
+            size: 8Gi
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentIndex: 0
+        equal:
+          path: metadata.name
+          value: RELEASE-NAME-workload
+      - documentIndex: 1
+        equal:
+          path: metadata.name
+          value: RELEASE-NAME-workload-postgres
+  - it: should fail when an extraVolumes name clashes with an addon PVC
+    template: pvc.yaml
+    set:
+      persistence:
+        enabled: true
+        type: pvc
+        size: 1Gi
+        extraVolumes:
+          - name: postgres
+            size: 1Gi
+            mountPath: /pg
+    asserts:
+      - failedTemplate:
+          errorPattern: 'persistence.extraVolumes name "postgres" is reserved'
+
+  - it: should fail when the chart creates the PVC and persistence.size is unset
+    template: pvc.yaml
+    set:
+      persistence:
+        enabled: true
+        type: pvc
+        mountPath: /data
+    asserts:
+      - failedTemplate:
+          errorMessage: persistence.size is required

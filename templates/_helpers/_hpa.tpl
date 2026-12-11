@@ -11,7 +11,7 @@ metadata:
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
-    kind: {{ if (or (.Values.useStatefulSet) (and .Values.persistence.enabled (not .Values.persistence.existingClaim) (has .Values.persistence.type (list "sts" "StatefulSet" "statefulset")))) }}StatefulSet{{ else }}Deployment{{ end }}
+    kind: {{ if include "hwl.isStatefulSet" . }}StatefulSet{{ else }}Deployment{{ end }}
     name: {{ include "hwl.fullname" . }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
