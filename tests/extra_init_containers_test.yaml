@@ -1,0 +1,157 @@
+suite: test extra init containers
+templates:
+  - deployment.yaml
+  - statefulset.yaml
+tests:
+  - it: should not render initContainers on the deployment by default
+    values:
+      - ../values.yaml
+    template: deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - notExists:
+          path: spec.template.spec.initContainers
+
+  - it: should not render initContainers on the statefulset by default
+    values:
+      - ../values.yaml
+    template: statefulset.yaml
+    set:
+      useStatefulSet: true
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - notExists:
+          path: spec.template.spec.initContainers
+
+  - it: should render the list in order on the deployment without addons.init
+    values:
+      - ../values.yaml
+    template: deployment.yaml
+    set: &list
+      extraInitContainers:
+        - name: first
+          image: busybox:1.36
+        - name: second
+          image: alpine:3.20
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal: &listOnly
+          path: spec.template.spec.initContainers
+          value:
+            - name: first
+              image: busybox:1.36
+            - name: second
+              image: alpine:3.20
+      - lengthEqual:
+          path: spec.template.spec.containers
+          count: 1
+
+  - it: should render the list in order on the statefulset without addons.init
+    values:
+      - ../values.yaml
+    template: statefulset.yaml
+    set:
+      <<: *list
+      useStatefulSet: true
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal: *listOnly
+
+  - it: should render addons.init before the list
+    values:
+      - ../values.yaml
+    template: deployment.yaml
+    set:
+      <<: *list
+      addons:
+        init:
+          enabled: true
+          image:
+            repository: busybox
+            tag: "1.36"
+          command: ["true"]
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.initContainers
+          count: 3
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: init
+      - equal:
+          path: spec.template.spec.initContainers[1].name
+          value: first
+      - equal:
+          path: spec.template.spec.initContainers[2].name
+          value: second
+
+  - it: should pass container fields through unchanged
+    values:
+      - ../values.yaml
+    template: deployment.yaml
+    set:
+      extraInitContainers:
+        - name: proxy
+          image: proxy:1.0
+          restartPolicy: Always
+          args: ["--listen", ":9200"]
+          env:
+            - name: MODE
+              value: "1"
+            - name: TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: proxy
+                  key: token
+          envFrom:
+            - configMapRef:
+                name: proxy
+          ports:
+            - containerPort: 9200
+          startupProbe:
+            tcpSocket:
+              port: 9200
+          volumeMounts:
+            - name: work
+              mountPath: /work
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers
+          value:
+            - name: proxy
+              image: proxy:1.0
+              restartPolicy: Always
+              args: ["--listen", ":9200"]
+              env:
+                - name: MODE
+                  value: "1"
+                - name: TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: proxy
+                      key: token
+              envFrom:
+                - configMapRef:
+                    name: proxy
+              ports:
+                - containerPort: 9200
+              startupProbe:
+                tcpSocket:
+                  port: 9200
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+
+  - it: should reject an entry without an image
+    values:
+      - ../values.yaml
+    template: deployment.yaml
+    set:
+      extraInitContainers:
+        - name: broken
+    asserts:
+      - failedTemplate:
+          errorPattern: image

@@ -277,6 +277,54 @@ tests:
                 - protocol: TCP
                   port: 9100
 
+  - it: should allow ports declared by extraInitContainers
+    values:
+      - ../values.yaml
+    template: vpn.yaml
+    set:
+      ports:
+        - name: http
+          port: 8080
+      extraContainers:
+        - name: exporter
+          image: exporter:1.0
+          ports:
+            - containerPort: 9100
+      extraInitContainers:
+        - name: no-ports
+          image: busybox:1.36
+        - name: proxy
+          image: proxy:1.0
+          restartPolicy: Always
+          ports:
+            - containerPort: 9200
+            - containerPort: 5353
+              protocol: UDP
+            - containerPort: 9100
+      addons:
+        vpn:
+          enabled: true
+          provider:
+            name: mullvad
+            type: wireguard
+          wireguard:
+            privateKey: k
+          networkPolicy:
+            enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - protocol: TCP
+                  port: 8080
+                - protocol: TCP
+                  port: 9100
+                - protocol: TCP
+                  port: 9200
+                - protocol: UDP
+                  port: 5353
+
   - it: should allow the Cloudflare path-filter port when the sidecar is enabled
     values:
       - ../values.yaml

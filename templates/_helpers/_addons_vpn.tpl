@@ -168,7 +168,8 @@ Allows ingress only on the pod's declared container ports, from anywhere.
 {{- range .Values.ports }}
 {{- $ports = append $ports (dict "port" .port "protocol" (.protocol | default "TCP")) -}}
 {{- end }}
-{{- range .Values.extraContainers }}
+{{- /* Native sidecars in extraInitContainers keep serving after startup. */}}
+{{- range concat (.Values.extraContainers | default list) (.Values.extraInitContainers | default list) }}
 {{- range .ports }}
 {{- $ports = append $ports (dict "port" .containerPort "protocol" (.protocol | default "TCP")) -}}
 {{- end }}

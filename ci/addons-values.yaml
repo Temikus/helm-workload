@@ -6,6 +6,30 @@ ports:
     port: 8080
     service:
       enabled: true
+extraInitContainers:
+  - name: prepare
+    image: busybox:1.36
+    command: ["sh", "-c"]
+    args: ["echo $GREETING > /work/ready"]
+    env:
+      - name: GREETING
+        value: hello
+    volumeMounts:
+      - name: work
+        mountPath: /work
+  - name: verify
+    image: alpine:3.20
+    command: ["test", "-s", "/work/ready"]
+    envFrom:
+      - secretRef:
+          name: extra
+          optional: true
+    volumeMounts:
+      - name: work
+        mountPath: /work
+extraVolumes:
+  - name: work
+    emptyDir: {}
 addons:
   init:
     enabled: true
