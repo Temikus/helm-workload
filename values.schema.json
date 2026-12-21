@@ -680,6 +680,26 @@
         }
       }
     },
+    "extraInitContainers": {
+      "type": "array",
+      "description": "Init containers to add to the pod, run in order after addons.init",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["name", "image"],
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Container name"
+          },
+          "image": {
+            "type": "string",
+            "description": "Container image"
+          }
+        }
+      }
+    },
     "extraServices": {
       "type": "array",
       "description": "Additional multi-port Service resources to create alongside port-derived services",

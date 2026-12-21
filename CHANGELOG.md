@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `extraInitContainers`: init containers passed through as written, run in order after `addons.init`. They run on every pod start and in every replica. Steps that run to completion finish before gluetun starts, so they bypass the VPN. Native sidecars (`restartPolicy: Always`) need Kubernetes 1.29+; later entries wait for their `startupProbe`, not their `readinessProbe`. Chart versions 1.14.0 and older silently ignore the key
+- `addons.vpn.networkPolicy` also allows ports declared in `extraInitContainers`
 - `addons.postgres.persistence.mountPath`, for PostgreSQL 18+ images (set it to `/var/lib/postgresql` and `subPath: ""`)
 
 ### Fixed

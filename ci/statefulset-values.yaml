@@ -34,6 +34,13 @@ volumes:
         type: File
       containerPath:
         path: /etc/localtime
+extraInitContainers:
+  - name: prepare
+    image: busybox:1.36
+    command: ["sh", "-c", "mkdir -p /data/cache"]
+    volumeMounts:
+      - name: storage
+        mountPath: /data
 runtimeClassName: gvisor
 automountServiceAccountToken: false
 networkPolicy:

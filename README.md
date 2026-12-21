@@ -116,6 +116,7 @@ All configuration is done through `values.yaml`. See the file for full documenta
 | `networkPolicy.enabled` | Create a NetworkPolicy restricting ingress traffic (and egress, with `networkPolicy.egress`) | `false` |
 | `runtimeClassName` | Pod RuntimeClass, e.g. `gvisor` | `""` |
 | `automountServiceAccountToken` | Set `false` to keep the API token out of the pod; `null` keeps the Kubernetes default | `null` |
+| `extraInitContainers` | Init containers, run in order after `addons.init` | `[]` |
 | `extraServices` | Additional multi-port Service resources alongside port-derived services | `[]` |
 | `env` / `secretEnv` | Environment variables rendered into a ConfigMap / a Secret | `{}` |
 | `envFrom` | Extra `secretRef`/`configMapRef` entries for the main container | `[]` |
@@ -140,6 +141,8 @@ addons:
     command: ["sh", "-c", "echo initializing"]
 ```
 
+For several steps, different images or env, use [`extraInitContainers`](#extra-init-containers-extrainitcontainers).
+
 #### VPN (`addons.vpn`)
 
 Adds a [Gluetun](https://github.com/qdm12/gluetun) VPN sidecar. Supports OpenVPN and WireGuard with multiple providers.
@@ -159,7 +162,7 @@ addons:
         countries: Sweden
 ```
 
-Gluetun shares the pod's network namespace, so its control server (`:8000`) and any HTTP proxy or Shadowsocks server it runs listen on the pod IP. Set `addons.vpn.networkPolicy.enabled: true` to allow ingress only on the pod's declared container ports (`ports`, `extraContainers[].ports`, and the Cloudflare `pathFilter` port), from any source. It is a no-op when `networkPolicy.enabled` or `addons.cloudflareTunnel.networkPolicy.enabled` is set, because those policies already block the gluetun ports and a second policy would only widen them.
+Gluetun shares the pod's network namespace, so its control server (`:8000`) and any HTTP proxy or Shadowsocks server it runs listen on the pod IP. Set `addons.vpn.networkPolicy.enabled: true` to allow ingress only on the pod's declared container ports (`ports`, `extraContainers[].ports`, `extraInitContainers[].ports`, and the Cloudflare `pathFilter` port), from any source. It is a no-op when `networkPolicy.enabled` or `addons.cloudflareTunnel.networkPolicy.enabled` is set, because those policies already block the gluetun ports and a second policy would only widen them.
 
 #### PostgreSQL (`addons.postgres`)
 
@@ -290,6 +293,38 @@ networkPolicy:
             cidr: 0.0.0.0/0
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
 ```
+
+### Extra Init Containers (`extraInitContainers`)
+
+Run ordered steps before the main container starts. Entries are plain Kubernetes container specs, passed through unchanged, and run after `addons.init`.
+
+```yaml
+extraInitContainers:
+  - name: fetch-config
+    image: curlimages/curl:8.10.1
+    args: ["-fsSL", "-o", "/work/config.json", "$(CONFIG_URL)"]
+    env:
+      - name: CONFIG_URL
+        value: https://example.com/config.json
+    volumeMounts:
+      - name: work
+        mountPath: /work
+  - name: check-config
+    image: busybox:1.36
+    command: ["sh", "-c", "test -s /work/config.json"]
+    volumeMounts:
+      - name: work
+        mountPath: /work
+extraVolumes:
+  - name: work
+    emptyDir: {}
+```
+
+- Steps run on every pod start and in every replica, so they must be safe to repeat, also at the same time.
+- Steps don't inherit `env`, `secretEnv` or `envFrom` from the main container. Set `env` or `envFrom` on each entry.
+- Steps that run to completion finish before gluetun starts, so their traffic does not go through the VPN. A native sidecar bypasses the VPN only until gluetun is up, because it shares the pod network.
+- An entry with `restartPolicy: Always` is a [native sidecar](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) and needs Kubernetes 1.29+. Later entries wait for its `startupProbe`, not its `readinessProbe`.
+- Chart versions 1.14.0 and older silently ignore `extraInitContainers`: the pod starts without running the steps.
 
 ### Extra Services (`extraServices`)
 

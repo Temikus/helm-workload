@@ -115,6 +115,29 @@ extraContainers: []
   #     - name: shared-logs
   #       mountPath: /var/log
 
+# Init containers, run in order after addons.init. They run on every pod start, in
+# every replica, so they must be safe to repeat. Main container env is not inherited.
+# Steps finish before gluetun starts, so they bypass the VPN. A native sidecar
+# bypasses it only until gluetun is up.
+extraInitContainers: []
+  # - name: fetch-config
+  #   image: curlimages/curl:8.10.1
+  #   args: ["-fsSL", "-o", "/work/config.json", "$(CONFIG_URL)"]
+  #   env:
+  #     - name: CONFIG_URL
+  #       value: https://example.com/config.json
+  #   volumeMounts:
+  #     - name: work
+  #       mountPath: /work
+  # # Native sidecar (Kubernetes 1.29+): keeps running next to the main container.
+  # # Later entries wait for its startupProbe, not its readinessProbe.
+  # - name: cache
+  #   image: redis:7-alpine
+  #   restartPolicy: Always
+  #   startupProbe:
+  #     tcpSocket:
+  #       port: 6379
+
 extraServices: []
   # - name: device-mgmt
   #   type: LoadBalancer
@@ -129,6 +152,8 @@ extraServices: []
 
 extraVolumes: []
   # - name: shared-logs
+  #   emptyDir: {}
+  # - name: work
   #   emptyDir: {}
 
 # Environment variables for the main container, rendered into a ConfigMap
@@ -259,7 +284,7 @@ addons:
     additionalEnv: []
     # Gluetun's control server (:8000) and proxies listen on the pod IP. This policy
     # allows ingress only on declared container ports (ports, extraContainers,
-    # cloudflareTunnel.pathFilter). No-op when networkPolicy or
+    # extraInitContainers, cloudflareTunnel.pathFilter). No-op when networkPolicy or
     # cloudflareTunnel.networkPolicy is enabled: those already block the gluetun ports.
     networkPolicy:
       enabled: false

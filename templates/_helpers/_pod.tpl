@@ -21,9 +21,14 @@ securityContext:
 {{ if .Values.hostNetwork.enabled }}
 hostNetwork: true
 {{- end }}
-{{- if .Values.addons.init.enabled }}
+{{- if or .Values.addons.init.enabled .Values.extraInitContainers }}
 initContainers:
+  {{- if .Values.addons.init.enabled }}
   {{- include "hwl.init.container" . | nindent 2 }}
+  {{- end }}
+  {{- range .Values.extraInitContainers }}
+  - {{- toYaml . | nindent 4 }}
+  {{- end }}
 {{- end }}
 containers:
   {{- /* If enabled, VPN sidecar needs to start first */}}
