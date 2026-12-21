@@ -370,7 +370,7 @@
         <tr><td><code>networkPolicy.enabled</code></td><td>Create a NetworkPolicy restricting ingress</td><td><code>false</code></td></tr>
         <tr><td><code>extraServices</code></td><td>Additional multi-port Service resources</td><td><code>[]</code></td></tr>
         <tr><td><code>extraContainers</code></td><td>Additional sidecar containers</td><td><code>[]</code></td></tr>
-        <tr><td><code>extraInitContainers</code></td><td>Init containers, run in order after <code>addons.init</code> on every pod start and in every replica, so they must be safe to repeat. They run before gluetun, so outside the VPN. Later entries wait for a native sidecar's <code>startupProbe</code>, not its <code>readinessProbe</code>. Chart 1.14.0 and older silently ignore this key</td><td><code>[]</code></td></tr>
+        <tr><td><code>extraInitContainers</code></td><td>Init containers, run in order after <code>addons.init</code> on every pod start and in every replica, so they must be safe to repeat. Steps that run to completion finish before gluetun starts, so they bypass the VPN. Native sidecars (<code>restartPolicy: Always</code>) need Kubernetes 1.29+; later entries wait for their <code>startupProbe</code>, not their <code>readinessProbe</code>. Chart 1.14.0 and older silently ignore this key</td><td><code>[]</code></td></tr>
         <tr><td><code>extraVolumes</code></td><td>Additional volumes to mount</td><td><code>[]</code></td></tr>
       </tbody>
     </table>

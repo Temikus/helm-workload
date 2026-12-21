@@ -322,7 +322,7 @@ extraVolumes:
 
 - Steps run on every pod start and in every replica, so they must be safe to repeat, also at the same time.
 - Steps don't inherit `env`, `secretEnv` or `envFrom` from the main container. Set `env` or `envFrom` on each entry.
-- Steps run before gluetun starts, so their traffic does not go through the VPN.
+- Steps that run to completion finish before gluetun starts, so their traffic does not go through the VPN. A native sidecar bypasses the VPN only until gluetun is up, because it shares the pod network.
 - An entry with `restartPolicy: Always` is a [native sidecar](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) and needs Kubernetes 1.29+. Later entries wait for its `startupProbe`, not its `readinessProbe`.
 - Chart versions 1.14.0 and older silently ignore `extraInitContainers`: the pod starts without running the steps.
 

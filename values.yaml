@@ -117,7 +117,8 @@ extraContainers: []
 
 # Init containers, run in order after addons.init. They run on every pod start, in
 # every replica, so they must be safe to repeat. Main container env is not inherited.
-# They start before gluetun, so init steps don't go through the VPN.
+# Steps finish before gluetun starts, so they bypass the VPN. A native sidecar
+# bypasses it only until gluetun is up.
 extraInitContainers: []
   # - name: fetch-config
   #   image: curlimages/curl:8.10.1
@@ -151,6 +152,8 @@ extraServices: []
 
 extraVolumes: []
   # - name: shared-logs
+  #   emptyDir: {}
+  # - name: work
   #   emptyDir: {}
 
 # Environment variables for the main container, rendered into a ConfigMap
