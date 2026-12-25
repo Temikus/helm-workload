@@ -440,7 +440,7 @@
     <span class="k">command</span>: [<span class="s">"sh"</span>, <span class="s">"-c"</span>, <span class="s">"echo initializing"</span>]</code></pre>
 
   <h3>VPN (Gluetun)</h3>
-  <p>Adds a <a href="https://github.com/qdm12/gluetun">Gluetun</a> VPN sidecar with OpenVPN or WireGuard support and multiple provider configurations. Gluetun's control server and proxies listen on the pod IP; set <code>addons.vpn.networkPolicy.enabled</code> to allow ingress only on declared container ports.</p>
+  <p>Adds a <a href="https://github.com/qdm12/gluetun">Gluetun</a> VPN sidecar with OpenVPN or WireGuard support and multiple provider configurations. Gluetun's control server and proxies listen on the pod IP; set <code>addons.vpn.networkPolicy.enabled</code> to allow ingress only on declared container ports. It does nothing when <code>networkPolicy</code> or <code>addons.cloudflareTunnel.networkPolicy</code> is enabled, because those already block the Gluetun ports.</p>
 <pre><code><span class="k">addons</span>:
   <span class="k">vpn</span>:
     <span class="k">enabled</span>: <span class="n">true</span>
@@ -487,7 +487,7 @@
       <span class="k">enabled</span>: <span class="n">true</span></code></pre>
 
   <h3>Infisical</h3>
-  <p>Syncs a secrets folder from <a href="https://infisical.com">Infisical</a> into a Kubernetes Secret via the <a href="https://infisical.com/docs/integrations/platforms/kubernetes/overview">Infisical secrets-operator</a> and injects it into the main container's environment. Requires the operator in your cluster and a universal-auth credentials Secret in the release namespace. A rotated secret rolls the pods.</p>
+  <p>Syncs a secrets folder from <a href="https://infisical.com">Infisical</a> into a Kubernetes Secret via the <a href="https://infisical.com/docs/integrations/platforms/kubernetes/overview">Infisical secrets-operator</a> and injects it into the main container's environment. Requires the operator in your cluster and a universal-auth credentials Secret (<code>clientId</code> and <code>clientSecret</code>) in the release namespace. A rotated secret rolls the pods.</p>
 <pre><code><span class="k">addons</span>:
   <span class="k">infisical</span>:
     <span class="k">enabled</span>: <span class="n">true</span>
