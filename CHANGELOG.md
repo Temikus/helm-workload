@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-21
+
 ### Added
 - `extraInitContainers`: init containers passed through as written, run in order after `addons.init`. They run on every pod start and in every replica. Steps that run to completion finish before gluetun starts, so they bypass the VPN. Native sidecars (`restartPolicy: Always`) need Kubernetes 1.29+; later entries wait for their `startupProbe`, not their `readinessProbe`. Chart versions 1.14.0 and older silently ignore the key
 - `addons.vpn.networkPolicy` also allows ports declared in `extraInitContainers`
+
+## [1.14.0] - 2026-12-14
+
+### Added
 - `addons.postgres.persistence.mountPath`, for PostgreSQL 18+ images (set it to `/var/lib/postgresql` and `subPath: ""`)
 
 ### Fixed
@@ -23,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Postgres default image stays on `15-alpine`; Renovate no longer proposes major Postgres bumps
 
 ### Changed
+- Default Gluetun image is v3.41.3 (was v3.41.1)
 - On upgrade with the Postgres addon enabled, or when enabling it later, main pods drop out of the chart's Services until their replacements are Ready. A StatefulSet with `updateStrategy: OnDelete` has no Service endpoints until its pods are deleted
 - `useStatefulSet: true` with `persistence.type: pvc` no longer renders the unused `<fullname>` PVC, so `helm upgrade` deletes it. Back it up first if you mounted it yourself
 - If you created `<fullname>-gluetun` by hand, set `addons.vpn.persistence.existingClaim` to it, or `helm upgrade` fails because the PVC belongs to no release
@@ -30,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - StatefulSet volumeClaimTemplates default `accessModes` to `ReadWriteOnce`. A StatefulSet created without `accessModes` couldn't create its PVCs; delete it with `kubectl delete sts --cascade=orphan` before upgrading
 - A Deployment PVC fails to render without `persistence.size` (or `extraVolumes[].size`) instead of failing at apply time
 - `persistence.extraVolumes` names `postgres` and `gluetun` fail on Deployments, because their PVCs would clash with the addon PVCs
+
+## [1.13.0] - 2026-11-21
+
+First release with the 1.12.0 changes below. 1.12.0 was never tagged.
 
 ## [1.12.0] - 2026-11-21
 
@@ -65,11 +76,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.9.0] - 2026-09-15
 
+Never tagged. First released in 1.10.0.
+
 ### Added
 - `envFrom` passthrough for the main container (appended after chart-generated refs)
 - `secretEnv`: same shape as `env`, rendered into a chart-owned Secret instead of a ConfigMap
 - `annotations`: metadata annotations on the Deployment/StatefulSet object
 - `addons.infisical`: renders an `InfisicalSecret` CR (secrets-operator), injects the managed Secret via `envFrom`, and sets `secrets.infisical.com/auto-reload` on the workload
+
+## [1.8.0] - 2026-05-09
+
+### Added
+- `extraServices`: additional Service resources with several ports, custom types and mixed protocols
+
+### Changed
+- Default Gluetun image is pinned to a version instead of `latest`
+
+## [1.7.1] - 2026-04-19
+
+### Added
+- `strategy`: rollout strategy for Deployments (`strategy`) and StatefulSets (`updateStrategy`)
+
+## [1.7.0] - 2026-04-07
+
+### Added
+- `networkPolicy`: general-purpose NetworkPolicy with port-derived, explicit, or deny-all ingress
+
+## [1.6.0] - 2026-04-04
+
+### Fixed
+- `addons.cloudflareTunnel.networkPolicy` now allows the `pathFilter` port when both are enabled
 
 ## [1.5.1] - 2025
 

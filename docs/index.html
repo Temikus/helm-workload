@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>helm-workload &mdash; General-Purpose Kubernetes Workload Chart</title>
-  <meta name="description" content="A batteries-included Helm chart for deploying any container as a Deployment or StatefulSet with optional VPN, PostgreSQL, and Cloudflare Tunnel sidecars.">
+  <meta name="description" content="A batteries-included Helm chart for deploying any container as a Deployment or StatefulSet with optional VPN, PostgreSQL, Cloudflare Tunnel, and Infisical addons.">
   <style>
     :root {
       --bg: #fafafa;
@@ -234,8 +234,6 @@
     th {
       font-weight: 600;
       background: var(--surface);
-      position: sticky;
-      top: 3.5rem;
     }
     td code { font-size: 0.8rem; }
 
@@ -279,12 +277,12 @@
 <!-- Hero -->
 <div class="hero">
   <h1>helm-<span>workload</span></h1>
-  <p>A general-purpose Kubernetes workload Helm chart with batteries included. Deploy any container as a Deployment or StatefulSet with optional addon sidecars.</p>
+  <p>A general-purpose Kubernetes workload Helm chart with batteries included. Deploy any container as a Deployment or StatefulSet with optional addons.</p>
   <div class="hero-badges">
     <span class="badge">Apache 2.0</span>
-    <span class="badge">Helm 3</span>
+    <span class="badge">Helm 4</span>
     <span class="badge">Kubernetes 1.26+</span>
-    <span class="badge">v1.8.0</span>
+    <span class="badge">v1.15.0</span>
   </div>
 </div>
 
@@ -293,7 +291,7 @@
   <h2>Installation</h2>
 
   <h3>From OCI Registry</h3>
-  <div class="install-cmd"><span class="prompt">$ </span>helm install my-release oci://ghcr.io/temikus/helm-charts/workload --version 1.8.0</div>
+  <div class="install-cmd"><span class="prompt">$ </span>helm install my-release oci://ghcr.io/temikus/helm-charts/workload --version 1.15.0</div>
 
   <h3>From Source</h3>
   <div class="install-cmd"><span class="prompt">$ </span>git clone https://github.com/Temikus/helm-workload.git<br><span class="prompt">$ </span>cd helm-workload<br><span class="prompt">$ </span>helm install my-release .</div>
@@ -303,7 +301,7 @@
   - <span class="k">name</span>: <span class="s">my-app</span>
     <span class="k">namespace</span>: <span class="s">my-namespace</span>
     <span class="k">chart</span>: <span class="s">oci://ghcr.io/temikus/helm-charts/workload</span>
-    <span class="k">version</span>: <span class="s">1.8.0</span>
+    <span class="k">version</span>: <span class="s">1.15.0</span>
     <span class="k">values</span>:
       - <span class="k">image</span>:
           <span class="k">repository</span>: <span class="s">nginx</span>
@@ -338,11 +336,19 @@
     </div>
     <div class="card">
       <h4>NetworkPolicy</h4>
-      <p>Restrict ingress traffic with auto-generated port rules or fully custom ingress specifications.</p>
+      <p>Restrict ingress with auto-generated port rules or custom ingress rules, and egress with an allow list.</p>
     </div>
     <div class="card">
-      <h4>Addon Sidecars</h4>
-      <p>VPN (Gluetun), PostgreSQL, Cloudflare Tunnel, and init containers &mdash; all opt-in via values.</p>
+      <h4>Secrets &amp; Environment</h4>
+      <p>Render <code>env</code> to a ConfigMap and <code>secretEnv</code> to a Secret, or bring your own with <code>envFrom</code>. Pods roll when <code>env</code> or <code>secretEnv</code> changes.</p>
+    </div>
+    <div class="card">
+      <h4>Init Containers &amp; Sidecars</h4>
+      <p>Ordered init steps and native sidecars via <code>extraInitContainers</code>, plus <code>extraContainers</code>.</p>
+    </div>
+    <div class="card">
+      <h4>Addons</h4>
+      <p>VPN (Gluetun), PostgreSQL, Cloudflare Tunnel, Infisical, and a simple init container &mdash; all opt-in via values.</p>
     </div>
   </div>
 </section>
@@ -367,7 +373,12 @@
         <tr><td><code>autoscaling.enabled</code></td><td>Enable HPA (<code>autoscaling/v2</code>)</td><td><code>false</code></td></tr>
         <tr><td><code>hostNetwork.enabled</code></td><td>Enable host networking</td><td><code>false</code></td></tr>
         <tr><td><code>strategy</code></td><td>Rollout strategy for Deployment or StatefulSet</td><td><code>{}</code></td></tr>
-        <tr><td><code>networkPolicy.enabled</code></td><td>Create a NetworkPolicy restricting ingress</td><td><code>false</code></td></tr>
+        <tr><td><code>networkPolicy.enabled</code></td><td>Create a NetworkPolicy restricting ingress (and egress, with <code>networkPolicy.egress</code>)</td><td><code>false</code></td></tr>
+        <tr><td><code>runtimeClassName</code></td><td>Pod RuntimeClass, e.g. <code>gvisor</code></td><td><code>""</code></td></tr>
+        <tr><td><code>automountServiceAccountToken</code></td><td>Set <code>false</code> to keep the API token out of the pod; <code>null</code> keeps the Kubernetes default</td><td><code>null</code></td></tr>
+        <tr><td><code>env</code> / <code>secretEnv</code></td><td>Environment variables rendered into a ConfigMap / a Secret</td><td><code>{}</code></td></tr>
+        <tr><td><code>envFrom</code></td><td>Extra <code>secretRef</code>/<code>configMapRef</code> entries for the main container</td><td><code>[]</code></td></tr>
+        <tr><td><code>annotations</code></td><td>Annotations on the Deployment/StatefulSet object (the pod template uses <code>podAnnotations</code>)</td><td><code>{}</code></td></tr>
         <tr><td><code>extraServices</code></td><td>Additional multi-port Service resources</td><td><code>[]</code></td></tr>
         <tr><td><code>extraContainers</code></td><td>Additional sidecar containers</td><td><code>[]</code></td></tr>
         <tr><td><code>extraInitContainers</code></td><td>Init containers, run in order after <code>addons.init</code> on every pod start and in every replica, so they must be safe to repeat. Steps that run to completion finish before gluetun starts, so they bypass the VPN. Native sidecars (<code>restartPolicy: Always</code>) need Kubernetes 1.29+; later entries wait for their <code>startupProbe</code>, not their <code>readinessProbe</code>. Chart 1.14.0 and older silently ignore this key</td><td><code>[]</code></td></tr>
@@ -385,7 +396,7 @@
     <span class="k">maxSurge</span>: <span class="n">1</span></code></pre>
 
   <h3>NetworkPolicy</h3>
-  <p>Restrict ingress traffic with auto-generated port rules or explicit ingress specifications.</p>
+  <p>Restrict ingress traffic with auto-generated port rules or explicit ingress specifications. <code>egress</code> is empty by default, which leaves egress unrestricted; any rule denies the traffic it doesn't list, DNS included.</p>
 <pre><code><span class="k">networkPolicy</span>:
   <span class="k">enabled</span>: <span class="n">true</span>
   <span class="c"># Auto-allow ingress on all .Values.ports (default)</span>
@@ -416,10 +427,10 @@
 <!-- Addons -->
 <section id="addons">
   <h2>Addons</h2>
-  <p>Addon sidecars are injected into the pod alongside your main container. All are disabled by default and configured under <code>addons.*</code>.</p>
+  <p>Most addons inject a sidecar or init container into the pod alongside your main container. PostgreSQL runs as its own Deployment, and Infisical only syncs a Secret. All are disabled by default and configured under <code>addons.*</code>.</p>
 
   <h3>Init Container</h3>
-  <p>Run an init container before the main application starts.</p>
+  <p>Run an init container before the main application starts. For several steps, different images or env, use <code>extraInitContainers</code>.</p>
 <pre><code><span class="k">addons</span>:
   <span class="k">init</span>:
     <span class="k">enabled</span>: <span class="n">true</span>
@@ -429,7 +440,7 @@
     <span class="k">command</span>: [<span class="s">"sh"</span>, <span class="s">"-c"</span>, <span class="s">"echo initializing"</span>]</code></pre>
 
   <h3>VPN (Gluetun)</h3>
-  <p>Adds a <a href="https://github.com/qdm12/gluetun">Gluetun</a> VPN sidecar with OpenVPN or WireGuard support and multiple provider configurations.</p>
+  <p>Adds a <a href="https://github.com/qdm12/gluetun">Gluetun</a> VPN sidecar with OpenVPN or WireGuard support and multiple provider configurations. Gluetun's control server and proxies listen on the pod IP; set <code>addons.vpn.networkPolicy.enabled</code> to allow ingress only on declared container ports.</p>
 <pre><code><span class="k">addons</span>:
   <span class="k">vpn</span>:
     <span class="k">enabled</span>: <span class="n">true</span>
@@ -441,10 +452,10 @@
     <span class="k">config</span>:
       <span class="k">timezone</span>: <span class="s">UTC</span>
       <span class="k">serverSelection</span>:
-        <span class="k">countries</span>: <span class="s">Sweden</span></code></pre>
+        <span class="k">countries</span>: [<span class="s">Sweden</span>]</code></pre>
 
   <h3>PostgreSQL</h3>
-  <p>Deploys a separate PostgreSQL Deployment + Service. Applications connect via <code>{fullname}-postgres:5432</code>.</p>
+  <p>Deploys a separate PostgreSQL Deployment + Service. Applications connect via <code>{fullname}-postgres:5432</code>. Set <code>addons.postgres.networkPolicy.enabled</code> to allow connections only from this release's main pods, plus any peers in <code>from</code>.</p>
 <pre><code><span class="k">addons</span>:
   <span class="k">postgres</span>:
     <span class="k">enabled</span>: <span class="n">true</span>
@@ -474,6 +485,17 @@
     <span class="c"># Optional network policy</span>
     <span class="k">networkPolicy</span>:
       <span class="k">enabled</span>: <span class="n">true</span></code></pre>
+
+  <h3>Infisical</h3>
+  <p>Syncs a secrets folder from <a href="https://infisical.com">Infisical</a> into a Kubernetes Secret via the <a href="https://infisical.com/docs/integrations/platforms/kubernetes/overview">Infisical secrets-operator</a> and injects it into the main container's environment. Requires the operator in your cluster and a universal-auth credentials Secret in the release namespace. A rotated secret rolls the pods.</p>
+<pre><code><span class="k">addons</span>:
+  <span class="k">infisical</span>:
+    <span class="k">enabled</span>: <span class="n">true</span>
+    <span class="k">hostAPI</span>: <span class="s">https://infisical.example.com/api</span>   <span class="c"># omit for Infisical Cloud</span>
+    <span class="k">projectSlug</span>: <span class="s">myproject</span>
+    <span class="k">envSlug</span>: <span class="s">prod</span>
+    <span class="k">secretsPath</span>: <span class="s">/myapp</span>
+    <span class="k">credentialsSecret</span>: <span class="s">infisical-universal-auth</span>  <span class="c"># default</span></code></pre>
 </section>
 
 <!-- Examples -->
@@ -524,13 +546,14 @@
 
   <h3>Prerequisites</h3>
   <ul>
-    <li><a href="https://helm.sh/">Helm</a> 3.x</li>
+    <li><a href="https://helm.sh/">Helm</a> 4</li>
     <li><a href="https://github.com/helm-unittest/helm-unittest">helm-unittest</a> plugin</li>
+    <li><a href="https://github.com/yannh/kubeconform">kubeconform</a>, for manifest validation</li>
     <li><a href="https://github.com/casey/just">just</a> (optional, for task automation)</li>
   </ul>
 
   <h3>Commands</h3>
-  <div class="install-cmd"><span class="prompt">$ </span>just lint          <span class="c"># Lint the chart</span><br><span class="prompt">$ </span>just test          <span class="c"># Run unit tests</span><br><span class="prompt">$ </span>just test -u       <span class="c"># Update test snapshots</span><br><span class="prompt">$ </span>just build         <span class="c"># Package the chart</span></div>
+  <div class="install-cmd"><span class="prompt">$ </span>just lint          <span class="c"># Lint the chart</span><br><span class="prompt">$ </span>just test          <span class="c"># Run unit tests and manifest validation</span><br><span class="prompt">$ </span>just test unit -u  <span class="c"># Update test snapshots</span><br><span class="prompt">$ </span>just build         <span class="c"># Package the chart</span></div>
 
   <h3>Contributing</h3>
   <p>See <a href="https://github.com/Temikus/helm-workload/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> for guidelines on making changes, testing, and submitting pull requests.</p>
