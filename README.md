@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Chart Version](https://img.shields.io/github/v/tag/Temikus/helm-workload?label=Chart&sort=semver)](https://github.com/Temikus/helm-workload/releases)
 
-A general-purpose Kubernetes workload Helm chart with batteries included. Deploy any container image as a Deployment or StatefulSet with optional addon sidecars for VPN, PostgreSQL, and Cloudflare Tunnel.
+A general-purpose Kubernetes workload Helm chart with batteries included. Deploy any container image as a Deployment or StatefulSet with optional addons for VPN, PostgreSQL, Cloudflare Tunnel, and Infisical secrets.
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ A general-purpose Kubernetes workload Helm chart with batteries included. Deploy
 ### From OCI Registry
 
 ```bash
-helm install my-release oci://ghcr.io/temikus/helm-charts/workload --version 1.8.0
+helm install my-release oci://ghcr.io/temikus/helm-charts/workload --version 1.15.0
 ```
 
 ### From Source
@@ -33,7 +33,7 @@ releases:
   - name: my-app
     namespace: my-namespace
     chart: oci://ghcr.io/temikus/helm-charts/workload
-    version: 1.8.0
+    version: 1.15.0
     values:
       - image:
           repository: nginx
@@ -125,7 +125,7 @@ All configuration is done through `values.yaml`. See the file for full documenta
 
 ### Addons
 
-Addon sidecars are injected into the pod alongside your main container. All addons are disabled by default.
+Most addons inject a sidecar or init container into the pod alongside your main container. PostgreSQL runs as its own Deployment, and Infisical only syncs a Secret. All addons are disabled by default.
 
 #### Init Container (`addons.init`)
 
@@ -159,14 +159,14 @@ addons:
     config:
       timezone: UTC
       serverSelection:
-        countries: Sweden
+        countries: [Sweden]
 ```
 
 Gluetun shares the pod's network namespace, so its control server (`:8000`) and any HTTP proxy or Shadowsocks server it runs listen on the pod IP. Set `addons.vpn.networkPolicy.enabled: true` to allow ingress only on the pod's declared container ports (`ports`, `extraContainers[].ports`, `extraInitContainers[].ports`, and the Cloudflare `pathFilter` port), from any source. It is a no-op when `networkPolicy.enabled` or `addons.cloudflareTunnel.networkPolicy.enabled` is set, because those policies already block the gluetun ports and a second policy would only widen them.
 
 #### PostgreSQL (`addons.postgres`)
 
-Adds a PostgreSQL sidecar with persistent storage. Useful for applications that need a dedicated database.
+Deploys PostgreSQL as a separate Deployment and Service with persistent storage. Applications connect via `{fullname}-postgres:5432`.
 
 ```yaml
 addons:
